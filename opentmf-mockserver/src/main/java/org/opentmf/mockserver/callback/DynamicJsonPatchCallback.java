@@ -12,6 +12,7 @@ import org.opentmf.commons.patch.JsonPatch;
 import org.opentmf.mockserver.model.RequestContext;
 import org.opentmf.mockserver.util.IdempotencyGuard;
 import org.opentmf.mockserver.util.JacksonUtil;
+import org.opentmf.mockserver.util.PatchGuard;
 import org.opentmf.mockserver.util.PayloadCache;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
@@ -27,6 +28,8 @@ import tools.jackson.databind.node.ObjectNode;
  *       entities
  *   <li>Checks if a payload is found in the cache with that id (and version if versioned entity).
  *   <li>Returns 404 if no payload is cached with that id.
+ *   <li>Refuses the PATCH, writing nothing, when the opt-in {@link PatchGuard} matches the cached
+ *       payload.
  *   <li>Applies the jsonPatch body to the cached payload.
  *   <li>Updates the cached payload with the patch result and restarts the cache evict timer.
  *   <li>Adds/overrides updatedDate, updatedBy fields, plus, increases the revision field's value by
@@ -48,6 +51,10 @@ public class DynamicJsonPatchCallback implements ExpectationResponseCallback {
     }
     RequestContext ctx = pre.ctx();
     JsonNode cachedData = pre.cachedData();
+    HttpResponse refusal = PatchGuard.refusal(ctx, cachedData);
+    if (refusal != null) {
+      return refusal;
+    }
 
     String patchData = httpRequest.getBodyAsString();
     JsonNode patchedNode;

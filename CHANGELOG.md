@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.18] - 2026-12-12
+
+### Added
+
+- **An opt-in PATCH guard.** A JSON Patch or Merge Patch on a stored entry whose named field holds
+  a configured value answers a configured status (409 when none is given) with the library's error
+  body, and writes nothing. It is configured by a JSON file named in `PATCH_GUARD_CONFIG` (or
+  `-Dpatch.guard.config.path`), one entry per resource, field and value; without it nothing
+  changes. POST, PUT, DELETE and the collection PATCH are never refused by it, a refusal is not
+  stored for an `Idempotency-Key` replay, and a malformed file answers 500 naming the variable
+  rather than letting the PATCH through. See the README, "PATCH Guard".
+
 ## [2.1.17] - 2026-11-24
 
 ### Added
