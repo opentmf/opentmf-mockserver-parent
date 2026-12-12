@@ -19,4 +19,7 @@ public class Constants {
 
   /** format for generated ids of a domain without an {@code ID_FORMATS} entry */
   public static final String ID_FORMAT_DEFAULT = "ID_FORMAT_DEFAULT";
+
+  /** path to the JSON file of the opt-in PATCH guard ({@link PatchGuard}); unset = no guard */
+  public static final String PATCH_GUARD_CONFIG = "PATCH_GUARD_CONFIG";
 }

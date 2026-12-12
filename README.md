@@ -42,6 +42,7 @@ enforcement are all included without any external dependencies.
         * [Customizing Required Roles per HTTP Method](#customizing-required-roles-per-http-method)
         * [Customizing the Roles Claim Path](#customizing-the-roles-claim-path)
     * [Environment Variables](#environment-variables)
+    * [PATCH Guard](#patch-guard)
     * [Content-Range Calculations](#content-range-calculations)
     * [API Reference](#api-reference)
     * [Test Support (opentmf-mockserver-test-support)](#test-support-opentmf-mockserver-test-support)
@@ -488,7 +489,8 @@ curl -s -X PUT http://localhost:1080/mockserver/expectation \
 
 - Applies an [RFC 6902](https://datatracker.ietf.org/doc/html/rfc6902) JSON Patch to the cached payload.
 - Sets `updatedDate`, `updatedBy` and increments `revision`.
-- Returns **200 OK** (or 404/400 on error).
+- Returns **200 OK** (or 404/400 on error), or the configured refusal of the opt-in
+  [PATCH guard](#patch-guard).
 
 **Example request:**
 
@@ -532,7 +534,8 @@ curl -s -X PUT http://localhost:1080/mockserver/expectation \
 
 - Applies an [RFC 7396](https://datatracker.ietf.org/doc/html/rfc7396) JSON Merge Patch to the cached payload.
 - Sets `updatedDate`, `updatedBy` and increments `revision`.
-- Returns **200 OK** (or 404/400 on error).
+- Returns **200 OK** (or 404/400 on error), or the configured refusal of the opt-in
+  [PATCH guard](#patch-guard).
 
 **Example request:**
 
@@ -959,6 +962,7 @@ the dotted-path parser; the dots would be interpreted as path separators.
 | `CONTENT_RANGE_OFFSET_BASE`           | `1`                          | `0` or `1` -- base for Content-Range offset calculation           |
 | `ID_FORMAT_DEFAULT`                   | `{tsid}`                     | Template for generated ids of every domain without an `ID_FORMATS` entry; `uuid` = `{uuid}`. See [Generated ids](#generated-ids) |
 | `ID_FORMATS`                          | --                           | Comma-separated `<domain>=<template>` overrides for generated ids. See [Generated ids](#generated-ids) |
+| `PATCH_GUARD_CONFIG`                  | --                           | Path to the JSON file of the opt-in PATCH guard (also `-Dpatch.guard.config.path`, which wins). Unset = no guard. See [PATCH Guard](#patch-guard) |
 | `TSID_NODE`                           | random                       | TSID node id (hypersistence-tsid's own setting, also `-Dtsid.node`); `0`..`TSID_NODE_COUNT`-1 |
 | `TSID_NODE_COUNT`                     | `1024`                       | TSID node count (hypersistence-tsid's own setting, also `-Dtsid.node.count`) |
 | `MOCKSERVER_INITIALIZATION_JSON_PATH` | --                           | Path (or glob) to a JSON file with an array of expectations to load on startup |
@@ -1006,6 +1010,58 @@ break the GET by id), a duplicated domain, or a `TSID_NODE` that is not an integ
 `TSID_NODE_COUNT`, makes every request that generates an id answer **500** naming the bad entry.
 The `TSID_NODE` check exists because hypersistence-tsid itself silently wraps an out-of-range
 node and ignores a non-numeric one.
+
+## PATCH Guard
+
+An opt-in write guard: a JSON Patch or Merge Patch on a stored entry whose named field holds a
+configured value is refused with a configured status, and nothing is written. It imitates a
+backend that refuses to change an entry in a given state. The guard is off unless a configuration
+file is named, by `-Dpatch.guard.config.path` or else `PATCH_GUARD_CONFIG`:
+
+```json
+[
+  {
+    "domain": "tmf-api/serviceOrdering/v4/serviceOrder",
+    "field": "/state",
+    "value": "completed",
+    "status": 409,
+    "message": "A completed order cannot be changed.",
+    "reason": "completed"
+  }
+]
+```
+
+| Key       | Required | Meaning                                                                         |
+|-----------|----------|---------------------------------------------------------------------------------|
+| `domain`  | yes      | The resource, as the cache keys it: the request path without its id and without a leading or trailing slash (as in [Generated ids](#generated-ids)). |
+| `field`   | yes      | A JSON Pointer into the **stored** entry, e.g. `/state` or `/note/0/text`.       |
+| `value`   | yes      | Compared with the stored value as JSON (string, number, boolean, object or array). A field the entry does not carry never matches. |
+| `status`  | no       | A 4xx or 5xx status code; `409` when absent.                                    |
+| `message` | no       | The error body's `message`; `PATCH refused: <field> is <value>.` when absent.    |
+| `reason`  | no       | The error body's `reason`.                                                      |
+
+With the entry above, a PATCH on a completed order answers:
+
+```json
+{
+  "code": 409,
+  "message": "A completed order cannot be changed.",
+  "reason": "completed",
+  "status": "Conflict"
+}
+```
+
+- Only the two PATCH callbacks ask the guard, after the token check, an `Idempotency-Key`
+  replay and the 404 for a missing entry have answered. POST, PUT, DELETE and the collection
+  PATCH (bulk create, which changes no stored entry) are never refused by it.
+- A refusal writes nothing (`revision`, `updatedDate` and every other field stay as stored) and
+  is not stored for an `Idempotency-Key` replay: a retry with the same key is evaluated afresh.
+- The first entry that matches answers. The file is read on every PATCH while it is named, so
+  an edit takes effect on the next request.
+- A malformed configuration is never ignored: a named file that cannot be read, a document that
+  is not a JSON array, or an entry with a missing or blank `domain`, a missing `field` or
+  `value`, a `field` that is not a JSON Pointer, a `status` that is not a 4xx/5xx code MockServer
+  knows, or an unknown key, makes every PATCH answer **500** naming `PATCH_GUARD_CONFIG`.
 
 ## Content-Range Calculations
 
