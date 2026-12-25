@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [2.1.18] - 2026-12-12
+## [2.1.18] - 2026-12-25
 
 ### Added
 
@@ -16,6 +16,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   changes. POST, PUT, DELETE and the collection PATCH are never refused by it, a refusal is not
   stored for an `Idempotency-Key` replay, and a malformed file answers 500 naming the variable
   rather than letting the PATCH through. See the README, "PATCH Guard".
+
+### Changed
+
+- Dependency currency: Jackson 3.3.1, Netty 4.2.22.Final, netty-tcnative 2.0.87.Final,
+  nimbus-jose-jwt 10.11.1, ClassGraph 5.0.4, jmustache 1.17, Spring Framework 7.1.1 (test-support),
+  Mockito 5.25.0, maven-surefire-plugin and maven-failsafe-plugin 3.7.0, exec-maven-plugin 3.8.0,
+  maven-source-plugin 3.5.0, Trivy 0.77.0 (the `docker` profile scan and the release gate) and
+  `sigstore/cosign-installer` v4.1.4 (the release workflow; it signs with cosign v3.1.5).
+  - ClassGraph 5.0.3 bounds the decompression of a single archive entry (GHSA-vxq2-2gjm-4369).
+    This library only lists resource paths and does not read entries through ClassGraph.
+  - With jmustache 1.17 two kinds of response template that used to fail are now rendered: a name
+    with an empty part (such as `{{..}}`) renders as empty, and a set-delimiter tag may contain
+    extra spaces.
 
 ## [2.1.17] - 2026-11-24
 
