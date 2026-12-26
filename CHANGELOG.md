@@ -32,6 +32,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     extra spaces.
 - The build accepts Maven 3.9.x and 3.10.x: the enforced range is `[3.9,3.11)`, up to 2.1.17 it was
   `[3.9,3.10)`. The release image is built by Maven 3.10.3. Java stays at 17.
+- The container image takes Ubuntu's fixed `login` and `passwd` packages (CVE-2026-150246, HIGH),
+  which its base image does not carry yet.
 
 ## [2.1.17] - 2026-11-24
 

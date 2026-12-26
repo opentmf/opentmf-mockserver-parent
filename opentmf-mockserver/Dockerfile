@@ -1,6 +1,9 @@
 # syntax=docker/dockerfile:1.7
 FROM eclipse-temurin:17-jre-noble
+# CVE-2026-150246 (shadow-utils): the base image still ships login and passwd without the fix.
+# Remove the --only-upgrade line once eclipse-temurin:17-jre-noble carries it.
 RUN apt-get update && \
+    apt-get install -y --only-upgrade login passwd && \
     apt-get install -y tini curl jq && \
     rm -rf /var/lib/apt/lists/* && \
     groupadd -r mockserver && \
