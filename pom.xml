@@ -206,8 +206,8 @@
                     <message>Build requires Java 17.x. Newer JDKs are not supported.</message>
                   </requireJavaVersion>
                   <requireMavenVersion>
-                    <version>[3.9,3.11)</version>
-                    <message>Build requires Maven 3.9.x or 3.10.x.</message>
+                    <version>[3.10.2,3.11)</version>
+                    <message>Build requires Maven 3.10.2 or a newer 3.10.x.</message>
                   </requireMavenVersion>
                 </rules>
               </configuration>

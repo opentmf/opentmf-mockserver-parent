@@ -30,8 +30,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - With jmustache 1.17 two kinds of response template that used to fail are now rendered: a name
     with an empty part (such as `{{..}}`) renders as empty, and a set-delimiter tag may contain
     extra spaces.
-- The build accepts Maven 3.9.x and 3.10.x: the enforced range is `[3.9,3.11)`, up to 2.1.17 it was
-  `[3.9,3.10)`. The release image is built by Maven 3.10.3. Java stays at 17.
+- The build requires Maven 3.10.2 or a newer 3.10.x: the enforced range is `[3.10.2,3.11)`, up to
+  2.1.17 it was `[3.9,3.10)`. Maven 3.9.x no longer builds this project. The release image is built
+  by Maven 3.10.3. Java stays at 17. The published artifacts and the image are not affected.
 - The container image takes Ubuntu's fixed `login` and `passwd` packages (CVE-2026-150246, HIGH),
   which its base image does not carry yet.
 
