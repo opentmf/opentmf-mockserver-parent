@@ -71,7 +71,7 @@ enforcement are all included without any external dependencies.
 
 - **Java 17.x** — the build enforces `[17,18)` at Maven's `validate` phase. Newer JDKs
   are rejected.
-- **Maven 3.9.x** — enforced as `[3.9,3.10)`.
+- **Maven 3.10.2 or a newer 3.10.x** — enforced as `[3.10.2,3.11)`.
 - **Docker** — required only for the `docker` profile (image build + Trivy scan).
 
 ### Docker

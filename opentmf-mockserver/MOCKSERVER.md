@@ -102,7 +102,7 @@ Apache Velocity. These add significant runtime weight. Of the template types, th
 ### Mustache response templates
 
 An `httpResponseTemplate` with `"templateType": "MUSTACHE"` is served with upstream MockServer
-5.15.0's Mustache engine ([jmustache](https://github.com/samskivert/jmustache) 1.16). The template
+5.15.0's Mustache engine ([jmustache](https://github.com/samskivert/jmustache) 1.17). The template
 renders the JSON of a response (`statusCode`, `headers`, `body`, ...), rendered anew from each
 call's own request:
 
