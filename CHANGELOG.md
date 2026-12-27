@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.19] - 2026-12-27
+
+### Changed
+
+- The release image workflow logs in to `ghcr.io` with the workflow's own `GITHUB_TOKEN`
+  (`packages: write` on both jobs) instead of a personal access token kept as a repository secret.
+  The image name, its tags and its signature are unchanged.
+
 ## [2.1.18] - 2026-12-27
 
 ### Added

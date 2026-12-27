@@ -43,6 +43,9 @@ jobs:
           - { platform: linux/amd64, arch: amd64, runner: ubuntu-24.04 }
           - { platform: linux/arm64, arch: arm64, runner: ubuntu-24.04-arm }
     runs-on: ${{ matrix.target.runner }}
+    permissions:
+      contents: read
+      packages: write   # push to ghcr.io with the workflow's own token
     env:
       SCAN_REF: trivy-scan-target:${{ github.run_id }}-${{ matrix.target.arch }}
     steps:
@@ -115,12 +118,12 @@ jobs:
             --exit-code 1 \
             "$SCAN_REF"
 
-      - name: Login to GHCR with PAT
+      - name: Login to GHCR
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
         with:
           registry: ${{ env.REGISTRY }}
-          username: gokhanus
-          password: ${{ secrets.GH_TOKEN }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Push the scanned archive by digest
         id: push
@@ -128,12 +131,13 @@ jobs:
         env:
           ARCHIVE_DIR: ${{ runner.temp }}
           DIGEST: ${{ steps.archive.outputs.digest }}
-          GHCR_TOKEN: ${{ secrets.GH_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           auth="${ARCHIVE_DIR}/skopeo-auth.json"
           ( umask 077
-            jq -n --arg r "$REGISTRY" --arg a "$(printf '%s:%s' gokhanus "$GHCR_TOKEN" | base64 -w0)" \
+            jq -n --arg r "$REGISTRY" --arg a "$(printf '%s:%s' "$GHCR_USER" "$GHCR_TOKEN" | base64 -w0)" \
               '{auths: {($r): {auth: $a}}}' > "$auth" )
           trap 'rm -f "$auth"' EXIT
           docker run --rm -v "${ARCHIVE_DIR}:/w" "$SKOPEO_IMAGE" copy --preserve-digests \
@@ -179,13 +183,14 @@ jobs:
     permissions:
       contents: read
       id-token: write   # keyless cosign sign (Fulcio OIDC)
+      packages: write   # tagged index and signature on ghcr.io
     steps:
-      - name: Login to GHCR with PAT
+      - name: Login to GHCR
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
         with:
           registry: ${{ env.REGISTRY }}
-          username: gokhanus
-          password: ${{ secrets.GH_TOKEN }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Set up Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
